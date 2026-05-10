@@ -1,14 +1,20 @@
 package com.internship.tool.controller;
 
+import com.internship.tool.config.JwtAuthFilter;
+import com.internship.tool.config.JwtUtil;
+import com.internship.tool.config.TestSecurityConfig;
 import com.internship.tool.entity.FileEntity;
 import com.internship.tool.service.FileService;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
@@ -17,13 +23,20 @@ import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
 
-import static org.hamcrest.Matchers.*;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.hasKey;
+import static org.hamcrest.Matchers.is;
+
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(controllers = FileController.class)
+@Import(TestSecurityConfig.class)
 @AutoConfigureMockMvc(addFilters = false)
 @DisplayName("File Controller Tests")
 class FileControllerTest {
@@ -33,6 +46,13 @@ class FileControllerTest {
 
     @MockBean
     private FileService fileService;
+
+    // REQUIRED for security dependency issues
+    @MockBean
+    private JwtAuthFilter jwtAuthFilter;
+
+    @MockBean
+    private JwtUtil jwtUtil;
 
     private FileEntity testFileEntity;
     private MockMultipartFile testFile;
@@ -55,7 +75,10 @@ class FileControllerTest {
         );
     }
 
-    // ============ UPLOAD ============
+    // =========================
+    // UPLOAD TESTS
+    // =========================
+
     @Test
     void testUploadFileSuccess() throws Exception {
 
@@ -104,14 +127,19 @@ class FileControllerTest {
                 .andExpect(status().isBadRequest());
     }
 
-    // ============ DOWNLOAD ============
+    // =========================
+    // DOWNLOAD TESTS
+    // =========================
+
     @Test
     void testDownloadFileSuccess() throws Exception {
 
         File tmp = File.createTempFile("test-document", ".pdf");
+
         try (FileWriter fw = new FileWriter(tmp)) {
             fw.write("dummy");
         }
+
         tmp.deleteOnExit();
 
         when(fileService.getFile(1L)).thenReturn(tmp);
@@ -119,7 +147,10 @@ class FileControllerTest {
         mockMvc.perform(get("/api/files/1"))
                 .andExpect(status().isOk())
                 .andExpect(header().exists("Content-Disposition"))
-                .andExpect(header().string("Content-Disposition", containsString("attachment")));
+                .andExpect(header().string(
+                        "Content-Disposition",
+                        containsString("attachment")
+                ));
     }
 
     @Test
@@ -136,20 +167,27 @@ class FileControllerTest {
     void testDownloadHeaders() throws Exception {
 
         File tmp = File.createTempFile("test-document", ".pdf");
+
         try (FileWriter fw = new FileWriter(tmp)) {
             fw.write("dummy");
         }
+
         tmp.deleteOnExit();
 
         when(fileService.getFile(1L)).thenReturn(tmp);
 
         mockMvc.perform(get("/api/files/1"))
                 .andExpect(status().isOk())
-                .andExpect(header().string("Content-Disposition",
-                        containsString("attachment")));
+                .andExpect(header().string(
+                        "Content-Disposition",
+                        containsString("attachment")
+                ));
     }
 
-    // ============ RESPONSE STRUCTURE ============
+    // =========================
+    // RESPONSE STRUCTURE TEST
+    // =========================
+
     @Test
     void testResponseStructure() throws Exception {
 

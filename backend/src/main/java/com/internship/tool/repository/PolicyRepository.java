@@ -77,4 +77,15 @@ public interface PolicyRepository extends JpaRepository<Policy, Long> {
         WHERE p.deleted = false
     """)
     List<Policy> findPoliciesWithLogs();
+    
+    List<Policy> findByDeletedFalse();
+
+List<Policy> findByDeletedFalseAndStatus(String status);
+
+List<Policy> findByDeletedFalseAndCategory(String category);
+
+List<Policy> findByDeletedFalseAndStatusAndCategory(String status, String category);
+
+
+
 }

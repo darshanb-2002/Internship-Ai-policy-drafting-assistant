@@ -2,7 +2,6 @@ package com.internship.tool.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.internship.tool.entity.AuditLog;
-
 import com.internship.tool.service.AuditService;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
@@ -27,8 +26,7 @@ public class AuditAspect {
     public Object audit(ProceedingJoinPoint joinPoint) throws Throwable {
 
         String method = joinPoint.getSignature().getName();
-
-        System.out.println("🔥 AOP ENTERED METHOD -> " + method);
+        System.out.println("🔥 AOP TRIGGERED -> " + method);
 
         String action;
 
@@ -49,12 +47,13 @@ public class AuditAspect {
             }
 
             AuditLog log = new AuditLog();
-
-            // ✅ FIXED FIELD NAME
             log.setEntityType("Policy");
             log.setAction(action);
             log.setChangedBy(username);
             log.setChangedAt(LocalDateTime.now());
+
+            // IMPORTANT FIX
+            log.setPolicy(null);
 
             if (result != null) {
                 log.setNewData(objectMapper.writeValueAsString(result));
@@ -62,10 +61,10 @@ public class AuditAspect {
 
             auditService.save(log);
 
-            System.out.println("✅ AUDIT SAVED SUCCESSFULLY");
+            System.out.println("✅ AUDIT SAVED");
 
         } catch (Exception e) {
-            System.out.println("❌ AUDIT FAILED");
+            System.out.println("❌ AUDIT FAILED: " + e.getMessage());
             e.printStackTrace();
         }
 

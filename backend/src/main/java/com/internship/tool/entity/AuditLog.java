@@ -39,6 +39,6 @@ public class AuditLog {
 
     // 🔥 MANY logs belong to ONE policy
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "policy_id", nullable = false)
+    @JoinColumn(name = "policy_id", nullable = true)
     private Policy policy;
 }

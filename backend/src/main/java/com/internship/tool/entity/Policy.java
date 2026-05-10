@@ -1,5 +1,7 @@
 package com.internship.tool.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import lombok.*;
@@ -17,11 +19,14 @@ import java.util.List;
         @Index(name = "idx_policy_deleted_due", columnList = "is_deleted, due_date")
     }
 )
+
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+
+@JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
 public class Policy {
 
     @Id
@@ -56,7 +61,8 @@ public class Policy {
     @Column(name = "due_date")
     private LocalDateTime dueDate;
 
-    // 🔥 ONE POLICY → MANY AUDIT LOGS
+    // ✅ FIX: prevents LazyInitializationException
+    @JsonIgnore
     @Builder.Default
     @OneToMany(
         mappedBy = "policy",

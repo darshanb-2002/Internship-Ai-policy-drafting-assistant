@@ -1,34 +1,58 @@
 package com.internship.tool.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.internship.tool.config.JwtAuthFilter;
+import com.internship.tool.config.JwtUtil;
+import com.internship.tool.config.TestSecurityConfig;
 import com.internship.tool.entity.Policy;
 import com.internship.tool.service.PolicyService;
+
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDateTime;
 
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
+
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.when;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(controllers = PolicyController.class)
+@Import(TestSecurityConfig.class)
 @AutoConfigureMockMvc(addFilters = false)
+@DisplayName("Policy Controller Tests")
 class PolicyControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
 
-    
     @MockBean
     private PolicyService policyService;
+
+    // REQUIRED for JWT/security dependency
+    @MockBean
+    private JwtAuthFilter jwtAuthFilter;
+
+    @MockBean
+    private JwtUtil jwtUtil;
 
     @Autowired
     private ObjectMapper objectMapper;
@@ -37,6 +61,7 @@ class PolicyControllerTest {
 
     @BeforeEach
     void setUp() {
+
         objectMapper.findAndRegisterModules();
 
         policy1 = new Policy();
@@ -52,6 +77,10 @@ class PolicyControllerTest {
         policy1.setDueDate(LocalDateTime.now().plusDays(10));
     }
 
+    // =========================
+    // CREATE POLICY TEST
+    // =========================
+
     @Test
     void testCreatePolicy() throws Exception {
 
@@ -62,8 +91,13 @@ class PolicyControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(policy1)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(1));
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.title").value("Test Policy"));
     }
+
+    // =========================
+    // GET ALL POLICIES TEST
+    // =========================
 
     @Test
     void testGetAllPolicies() throws Exception {
@@ -74,6 +108,10 @@ class PolicyControllerTest {
         mockMvc.perform(get("/api/policies/all"))
                 .andExpect(status().isOk());
     }
+
+    // =========================
+    // DELETE POLICY TEST
+    // =========================
 
     @Test
     void testDeletePolicy() throws Exception {

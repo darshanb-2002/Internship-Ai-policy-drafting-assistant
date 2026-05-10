@@ -1,29 +1,39 @@
 package com.internship.tool.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.internship.tool.config.JwtFilter;
+import com.internship.tool.config.TestSecurityConfig;
 import com.internship.tool.dto.LoginRequest;
 import com.internship.tool.dto.RegisterRequest;
 import com.internship.tool.entity.Role;
 import com.internship.tool.entity.User;
 import com.internship.tool.service.AuthService;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.boot.test.mock.mockito.MockBean;
+
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
-import static org.hamcrest.Matchers.*;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.is;
+
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
+
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@WebMvcTest(controllers = AuthController.class)
+@WebMvcTest(AuthController.class)
 @AutoConfigureMockMvc(addFilters = false)
+@Import(TestSecurityConfig.class)
 @DisplayName("Auth Controller Tests")
 class AuthControllerTest {
 
@@ -36,12 +46,21 @@ class AuthControllerTest {
     @MockBean
     private AuthService authService;
 
+    /**
+     * Critical fix:
+     * Prevents real JwtFilter bean from loading
+     * so UserRepository is not required in WebMvcTest
+     */
+    @MockBean
+    private JwtFilter jwtFilter;
+
     private RegisterRequest registerRequest;
     private LoginRequest loginRequest;
     private User testUser;
 
     @BeforeEach
     void setUp() {
+        objectMapper.findAndRegisterModules();
 
         registerRequest = new RegisterRequest();
         registerRequest.setEmail("testuser@example.com");
@@ -59,10 +78,10 @@ class AuthControllerTest {
         testUser.setRole(Role.VIEWER);
     }
 
-    // ============ REGISTER ============
+    // ================= REGISTER =================
+
     @Test
     void testRegisterUserSuccess() throws Exception {
-
         when(authService.register(any(RegisterRequest.class)))
                 .thenReturn(testUser);
 
@@ -76,11 +95,10 @@ class AuthControllerTest {
 
     @Test
     void testRegisterEmptyEmail() throws Exception {
-
         RegisterRequest invalid = new RegisterRequest();
         invalid.setEmail("");
         invalid.setPassword("password123");
-        invalid.setName("Test");
+        invalid.setName("Test User");
 
         mockMvc.perform(post("/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -90,7 +108,6 @@ class AuthControllerTest {
 
     @Test
     void testRegisterDuplicateEmail() throws Exception {
-
         when(authService.register(any(RegisterRequest.class)))
                 .thenThrow(new RuntimeException("Email already exists"));
 
@@ -100,10 +117,10 @@ class AuthControllerTest {
                 .andExpect(status().isConflict());
     }
 
-    // ============ LOGIN ============
+    // ================= LOGIN =================
+
     @Test
     void testLoginSuccess() throws Exception {
-
         String token = "dummy.jwt.token";
 
         when(authService.login("testuser@example.com", "password123"))
@@ -118,7 +135,6 @@ class AuthControllerTest {
 
     @Test
     void testLoginInvalidCredentials() throws Exception {
-
         when(authService.login(any(), any()))
                 .thenThrow(new RuntimeException("Invalid credentials"));
 
@@ -130,7 +146,6 @@ class AuthControllerTest {
 
     @Test
     void testLoginEmptyEmail() throws Exception {
-
         LoginRequest invalid = new LoginRequest();
         invalid.setEmail("");
         invalid.setPassword("password123");

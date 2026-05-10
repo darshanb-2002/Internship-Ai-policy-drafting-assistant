@@ -2,9 +2,12 @@ package com.internship.tool.controller;
 
 import com.internship.tool.entity.Policy;
 import com.internship.tool.service.PolicyService;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.io.IOException;
+import java.io.PrintWriter;
 import java.util.List;
 import java.util.Map;
 
@@ -65,13 +68,11 @@ public class PolicyController {
             @PathVariable Long id,
             @RequestBody Policy policy
     ) {
-        return ResponseEntity.ok(
-                policyService.updatePolicy(id, policy)
-        );
+        return ResponseEntity.ok(policyService.updatePolicy(id, policy));
     }
 
     // ==================================================
-    // DELETE (SOFT DELETE)
+    // DELETE
     // ==================================================
     @DeleteMapping("/delete/{id}")
     public ResponseEntity<String> deletePolicy(@PathVariable Long id) {
@@ -96,10 +97,61 @@ public class PolicyController {
     }
 
     // ==================================================
-    // 🔥 N+1 FIX TEST ENDPOINT
+    // OPTIMIZED (N+1 FIX)
     // ==================================================
     @GetMapping("/optimized")
     public ResponseEntity<List<Policy>> getOptimizedPolicies() {
         return ResponseEntity.ok(policyService.getOptimizedPolicies());
     }
+
+    // ==================================================
+    // CSV EXPORT (FINAL FIXED)
+    // ==================================================
+    @GetMapping("/export/csv")
+    public void exportCsv(HttpServletResponse response) throws IOException {
+
+        response.setContentType("text/csv");
+        response.setCharacterEncoding("UTF-8");
+        response.setHeader("Content-Disposition", "attachment; filename=policies.csv");
+
+        List<Policy> policies = policyService.getAllPoliciesList();
+
+        PrintWriter writer = response.getWriter();
+
+        // CSV header
+        writer.println("id,title,status,category,dueDate");
+
+        // CSV data
+        for (Policy p : policies) {
+            writer.println(
+                    (p.getId() != null ? p.getId() : "") + "," +
+                    (p.getTitle() != null ? p.getTitle() : "") + "," +
+                    (p.getStatus() != null ? p.getStatus() : "") + "," +
+                    (p.getCategory() != null ? p.getCategory() : "") + "," +
+                    (p.getDueDate() != null ? p.getDueDate() : "")
+            );
+        }
+
+        writer.flush();
+        writer.close();
+
+    }
+    @GetMapping
+public ResponseEntity<List<Policy>> getPolicies(
+        @RequestParam(required = false) String status,
+        @RequestParam(required = false) String category
+) {
+    return ResponseEntity.ok(
+            policyService.filterPolicies(status, category)
+    );
+}
+
+@PutMapping("/{id}/status")
+public ResponseEntity<Policy> updateStatus(
+        @PathVariable Long id,
+        @RequestBody Map<String, String> request
+) {
+    String status = request.get("status");
+    return ResponseEntity.ok(policyService.updateStatus(id, status));
+}
 }
