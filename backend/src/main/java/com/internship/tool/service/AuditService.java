@@ -18,35 +18,19 @@ public class AuditService {
     public AuditLog save(AuditLog log) {
 
         try {
-            // 🔥 DEBUG START
             System.out.println("🔥 SAVING TO DB...");
+            System.out.println("Before Save Count: " + auditLogRepository.count());
 
-            System.out.println("📝 Saving audit log -> entityType: "
-                    + log.getEntityType()
-                    + ", action: "
-                    + log.getAction()
-                    + ", user: "
-                    + log.getChangedBy());
-
-            // 🔥 COUNT BEFORE SAVE
-            System.out.println("📊 Existing audit count: " + auditLogRepository.count());
-
-            // SAVE TO DB
             AuditLog saved = auditLogRepository.save(log);
 
-            // SUCCESS LOG
             System.out.println("✅ Audit saved with ID: " + saved.getId());
-
-            // 🔥 COUNT AFTER SAVE
-            System.out.println("📊 New audit count: " + auditLogRepository.count());
+            System.out.println("After Save Count: " + auditLogRepository.count());
 
             return saved;
 
         } catch (Exception e) {
-
             System.out.println("❌ Audit save failed: " + e.getMessage());
             e.printStackTrace();
-
             throw e;
         }
     }

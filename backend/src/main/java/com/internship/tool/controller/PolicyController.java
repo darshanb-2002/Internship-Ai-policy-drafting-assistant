@@ -154,4 +154,12 @@ public ResponseEntity<Policy> updateStatus(
     String status = request.get("status");
     return ResponseEntity.ok(policyService.updateStatus(id, status));
 }
+
+public class HomeController {
+
+    @GetMapping("/")
+    public String home() {
+        return "AI Policy Drafting Assistant Backend is Running";
+    }
+}
 }
